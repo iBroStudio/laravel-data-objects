@@ -6,6 +6,7 @@ namespace IBroStudio\DataObjects\Enums;
 
 use Filament\Support\Contracts\HasLabel;
 use Illuminate\Support\Str;
+use Locale;
 
 enum CountryEnum: string implements HasLabel
 {
@@ -260,6 +261,21 @@ enum CountryEnum: string implements HasLabel
     }
 
     public function getLabel(): ?string
+    {
+        if (! extension_loaded('intl')) {
+            return $this->englishName();
+        }
+
+        $name = Locale::getDisplayRegion("und-{$this->value}", app()->getLocale());
+
+        if ($name === false || $name === '' || $name === $this->value) {
+            return $this->englishName();
+        }
+
+        return $name;
+    }
+
+    private function englishName(): string
     {
         return match ($this) {
             self::AF => 'Afghanistan',
