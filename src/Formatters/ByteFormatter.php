@@ -11,6 +11,8 @@ final class ByteFormatter implements Formatter
 {
     public static function format(string $value): string
     {
+        // byte-units formats with sprintf('%f'), which follows LC_NUMERIC and may emit a comma.
+        $value = Str::of($value)->replace(',', '.')->value();
         $unit = Str::substr($value, -2);
 
         return Str::of($value)
