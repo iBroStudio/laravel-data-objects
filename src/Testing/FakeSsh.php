@@ -141,7 +141,7 @@ class FakeSsh
     public function download(string $sourcePath, string $destinationPath): FakeSshProcess
     {
         $command = "scp {$sourcePath} {$destinationPath}";
-        $this->manager->recordCommand($command);
+        $this->manager->recordCommand($command, $this->timeout);
 
         $output = $this->fakeResponses[$command] ?? '';
 
@@ -151,7 +151,7 @@ class FakeSsh
     public function upload(string $sourcePath, string $destinationPath): FakeSshProcess
     {
         $command = "scp {$sourcePath} {$destinationPath}";
-        $this->manager->recordCommand($command);
+        $this->manager->recordCommand($command, $this->timeout);
 
         $output = $this->fakeResponses[$command] ?? '';
 

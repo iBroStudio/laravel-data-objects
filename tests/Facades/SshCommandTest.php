@@ -230,3 +230,13 @@ it('fails assertExecutedWithTimeout when the timeout differs', function () {
 it('fails assertExecutedWithTimeout when the command was not executed', function () {
     SshCommand::assertExecutedWithTimeout('never-run', 0);
 })->throws(ExpectationFailedException::class, 'was not executed');
+
+it('records the timeout of an upload done through withTimeout', function () {
+    $connection = makeFakedSshConnection();
+
+    $connection->withTimeout(30)->upload('/local/file.txt', '/remote/file.txt');
+
+    SshCommand::assertExecutedWithTimeout('scp /local/file.txt /remote/file.txt', 30);
+
+    $connection->cleanup();
+});
