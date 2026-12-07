@@ -38,6 +38,18 @@ final class SshConnection extends ValueObject
         parent::__construct($this->config->host);
     }
 
+    /**
+     * Returns a copy of the SSH client with its own timeout (0 = no limit).
+     *
+     * $ssh is shared by the whole model instance: a timeout set on it
+     * spills over onto every later command. Each gesture gets its own copy,
+     * so the cached client is never modified.
+     */
+    public function withTimeout(int $seconds): Ssh|FakeSsh
+    {
+        return (clone $this->ssh)->setTimeout($seconds);
+    }
+
     public function cleanup(): void
     {
         $this->tempFolder->delete();

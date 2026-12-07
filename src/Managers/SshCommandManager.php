@@ -16,6 +16,9 @@ class SshCommandManager
 
     protected array $executedCommands = [];
 
+    /** @var array<int, int> Timeout of each command, aligned on. */
+    protected array $executedTimeouts = [];
+
     public function create(string $user, string $host, int $port = 22): Ssh|FakeSsh
     {
         if ($this->faking) {
@@ -30,6 +33,7 @@ class SshCommandManager
         $this->faking = true;
         $this->fakeResponses = $responses;
         $this->executedCommands = [];
+        $this->executedTimeouts = [];
     }
 
     public function stopFaking(): void
@@ -37,11 +41,13 @@ class SshCommandManager
         $this->faking = false;
         $this->fakeResponses = [];
         $this->executedCommands = [];
+        $this->executedTimeouts = [];
     }
 
-    public function recordCommand(string $command): void
+    public function recordCommand(string $command, int $timeout = 0): void
     {
         $this->executedCommands[] = $command;
+        $this->executedTimeouts[] = $timeout;
     }
 
     public function assertExecuted(string $command): void
@@ -59,6 +65,25 @@ class SshCommandManager
             $command,
             $this->executedCommands,
             "The SSH command [{$command}] was executed but should not have been."
+        );
+    }
+
+    public function assertExecutedWithTimeout(string $command, int $timeout): void
+    {
+        $timeouts = [];
+
+        foreach ($this->executedCommands as $index => $executed) {
+            if ($executed === $command) {
+                $timeouts[] = $this->executedTimeouts[$index];
+            }
+        }
+
+        Assert::assertContains(
+            $timeout,
+            $timeouts,
+            $timeouts === []
+                ? "The SSH command [{$command}] was not executed."
+                : "The SSH command [{$command}] was not executed with timeout [{$timeout}]. Timeouts used: [".implode(', ', $timeouts).'].'
         );
     }
 
