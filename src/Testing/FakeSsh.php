@@ -23,6 +23,8 @@ class FakeSsh
 
     protected ?string $password = null;
 
+    protected int $timeout = 0;
+
     public function __construct(string $user, string $host, int $port, array $fakeResponses, SshCommandManager $manager)
     {
         $this->user = $user;
@@ -80,6 +82,8 @@ class FakeSsh
 
     public function setTimeout(int $timeout): self
     {
+        $this->timeout = $timeout;
+
         return $this;
     }
 
@@ -122,7 +126,7 @@ class FakeSsh
     {
         $commandString = is_array($command) ? implode(' && ', $command) : $command;
 
-        $this->manager->recordCommand($commandString);
+        $this->manager->recordCommand($commandString, $this->timeout);
 
         $output = $this->getMatchingResponse($commandString);
 
@@ -137,7 +141,7 @@ class FakeSsh
     public function download(string $sourcePath, string $destinationPath): FakeSshProcess
     {
         $command = "scp {$sourcePath} {$destinationPath}";
-        $this->manager->recordCommand($command);
+        $this->manager->recordCommand($command, $this->timeout);
 
         $output = $this->fakeResponses[$command] ?? '';
 
@@ -147,7 +151,7 @@ class FakeSsh
     public function upload(string $sourcePath, string $destinationPath): FakeSshProcess
     {
         $command = "scp {$sourcePath} {$destinationPath}";
-        $this->manager->recordCommand($command);
+        $this->manager->recordCommand($command, $this->timeout);
 
         $output = $this->fakeResponses[$command] ?? '';
 

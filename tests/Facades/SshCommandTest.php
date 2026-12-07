@@ -9,6 +9,7 @@ use IBroStudio\DataObjects\ValueObjects\Domain;
 use IBroStudio\DataObjects\ValueObjects\IpAddress;
 use IBroStudio\DataObjects\ValueObjects\SshConnection;
 use IBroStudio\DataObjects\ValueObjects\SshKey;
+use PHPUnit\Framework\ExpectationFailedException;
 
 beforeEach(function () {
     SshCommand::fake();
@@ -185,4 +186,57 @@ it('handles complex wildcard patterns', function () {
 
     $result3 = $ssh->execute('ssh user@remote.host "uptime"');
     expect($result3->getOutput())->toBe('remote uptime');
+});
+
+function makeFakedSshConnection(): SshConnection
+{
+    return SshConnection::from(
+        SshConfigDto::from([
+            'host' => IpAddress::from('192.168.1.100'),
+            'sshAuthentication' => SshAuthentication::from(
+                username: 'testuser',
+                sshKey: SshKey::from(
+                    reference: fake()->uuid,
+                    privateKey: getFakeSshPrivateKey(),
+                    passphrase: fake()->password,
+                )
+            ),
+        ])
+    );
+}
+
+it('records the timeout of each executed command', function () {
+    $connection = makeFakedSshConnection();
+
+    $connection->withTimeout(60)->execute('long-script');
+    $connection->ssh->execute('uptime');
+
+    SshCommand::assertExecutedWithTimeout('long-script', 60);
+    SshCommand::assertExecutedWithTimeout('uptime', 0);
+
+    expect(SshCommand::getExecutedCommands())->toBe(['long-script', 'uptime']);
+
+    $connection->cleanup();
+});
+
+it('fails assertExecutedWithTimeout when the timeout differs', function () {
+    $connection = makeFakedSshConnection();
+
+    $connection->withTimeout(60)->execute('long-script');
+
+    SshCommand::assertExecutedWithTimeout('long-script', 5);
+})->throws(ExpectationFailedException::class, 'was not executed with timeout [5]');
+
+it('fails assertExecutedWithTimeout when the command was not executed', function () {
+    SshCommand::assertExecutedWithTimeout('never-run', 0);
+})->throws(ExpectationFailedException::class, 'was not executed');
+
+it('records the timeout of an upload done through withTimeout', function () {
+    $connection = makeFakedSshConnection();
+
+    $connection->withTimeout(30)->upload('/local/file.txt', '/remote/file.txt');
+
+    SshCommand::assertExecutedWithTimeout('scp /local/file.txt /remote/file.txt', 30);
+
+    $connection->cleanup();
 });

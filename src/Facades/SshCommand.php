@@ -13,6 +13,7 @@ use Spatie\Ssh\Ssh;
  * @method static void fake(array $responses = [])
  * @method static void assertExecuted(string $command)
  * @method static void assertNotExecuted(string $command)
+ * @method static void assertExecutedWithTimeout(string $command, int $timeout)
  * @method static array getExecutedCommands()
  *
  * @see SshCommandManager
