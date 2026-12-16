@@ -74,3 +74,55 @@ it('keeps successive timeouts independent', function () {
 
     $connection->cleanup();
 });
+
+function makeSshConnectionWithKnownHosts(?string $knownHostsFile, bool $acceptNewHostKey = false): SshConnection
+{
+    return SshConnection::from(
+        SshConfigDto::from([
+            'host' => IpAddress::from(fake()->ipv4),
+            'sshAuthentication' => SshAuthentication::from(
+                username: fake()->userName,
+                sshKey: SshKey::from(
+                    reference: fake()->uuid,
+                    privateKey: getFakeSshPrivateKey(),
+                    passphrase: fake()->password,
+                )
+            ),
+            'knownHostsFile' => $knownHostsFile,
+            'acceptNewHostKey' => $acceptNewHostKey,
+        ])
+    );
+}
+
+it('disables host key checking when no known hosts file is given', function () {
+    $connection = makeSshConnectionWithKnownHosts(null);
+
+    expect($connection->ssh->getExecuteCommand('ls'))
+        ->toContain('-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null');
+
+    $connection->cleanup();
+});
+
+it('checks the host key against the given known hosts file', function () {
+    $connection = makeSshConnectionWithKnownHosts('/tmp/known_hosts');
+
+    $expected = '-o StrictHostKeyChecking=yes -o UserKnownHostsFile='.escapeshellarg('/tmp/known_hosts');
+
+    expect($connection->ssh->getExecuteCommand('ls'))
+        ->toContain($expected)
+        ->not->toContain('StrictHostKeyChecking=no')
+        ->and($connection->ssh->getUploadCommand('a', 'b'))
+        ->toContain($expected)
+        ->not->toContain('StrictHostKeyChecking=no');
+
+    $connection->cleanup();
+});
+
+it('accepts a new host key when asked to', function () {
+    $connection = makeSshConnectionWithKnownHosts('/tmp/known_hosts', acceptNewHostKey: true);
+
+    expect($connection->ssh->getExecuteCommand('ls'))
+        ->toContain('-o StrictHostKeyChecking=accept-new');
+
+    $connection->cleanup();
+});

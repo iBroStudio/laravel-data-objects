@@ -20,12 +20,24 @@ final class SshConnection extends ValueObject
     {
         $this->tempFolder = TempFolder::from(deleteWhenDestroyed: false);
 
-        $this->ssh = SshCommand::create(
+        $ssh = SshCommand::create(
             $this->config->sshAuthentication->username,
             $this->config->host->value,
             $this->config->port
-        )
-            ->disableStrictHostKeyChecking();
+        );
+
+        if (is_null($this->config->knownHostsFile)) {
+            $ssh->disableStrictHostKeyChecking();
+        } else {
+            $strictHostKeyChecking = $this->config->acceptNewHostKey ? 'accept-new' : 'yes';
+
+            $ssh->addExtraOption(
+                '-o StrictHostKeyChecking='.$strictHostKeyChecking
+                .' -o UserKnownHostsFile='.escapeshellarg($this->config->knownHostsFile)
+            );
+        }
+
+        $this->ssh = $ssh;
 
         if (! is_null($this->config->sshAuthentication->sshKey->privateKey)) {
             $this->addPrivateKey();
