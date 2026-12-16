@@ -28,6 +28,8 @@ class SshConfigDto extends Data
             'auth' => $this->sshAuthentication,
             'port' => $this->port,
             'root' => $root,
+            'knownHostsFile' => $this->knownHostsFile,
+            'acceptNewHostKey' => $this->acceptNewHostKey,
         ];
     }
 }
