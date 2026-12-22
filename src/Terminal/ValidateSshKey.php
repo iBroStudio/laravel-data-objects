@@ -26,10 +26,19 @@ abstract class ValidateSshKey
 
     protected function isPublicKey(): bool
     {
+        if ($this->hasPrivateKeyHeader()) {
+            return false;
+        }
+
         return $this->withKeyFile(
             fn (string $path): bool => $this->hasFingerprint($path)
                 && ! $this->derivePublicKey($path)->successful()
         );
+    }
+
+    private function hasPrivateKeyHeader(): bool
+    {
+        return preg_match('/-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----/', $this->content) === 1;
     }
 
     /**

@@ -35,6 +35,26 @@ it('can not validate an invalid private ssh key', function () {
     expect((new ValidateSshPrivateKey(fake()->uuid()))())->toBeFalse();
 });
 
+it('can not validate a private ssh key as a public one', function () {
+    expect((new ValidateSshPublicKey(getFakeSshPrivateKey()))())->toBeFalse();
+});
+
+it('can not validate a passphrase-protected private ssh key as a public one', function () {
+    $directory = sys_get_temp_dir().'/'.uniqid('protected-key-', true);
+
+    File::makeDirectory($directory, 0700);
+
+    try {
+        Process::run([
+            'ssh-keygen', '-q', '-t', 'ed25519', '-N', 'passphrase', '-C', 'test', '-f', $directory.'/key',
+        ])->throw();
+
+        expect((new ValidateSshPublicKey(File::get($directory.'/key')))())->toBeFalse();
+    } finally {
+        File::deleteDirectory($directory);
+    }
+});
+
 it('lets the exception through when ssh-keygen can not be run', function (string $validator) {
     Process::fake(fn () => throw new RuntimeException('ssh-keygen can not be run'));
 
