@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace IBroStudio\DataObjects\Enums;
 
-use Filament\Support\Contracts\HasLabel;
 use Illuminate\Support\Str;
 use Locale;
 
-enum CountryEnum: string implements HasLabel
+enum CountryEnum: string
 {
     case AF = 'AF';
     case AL = 'AL';
